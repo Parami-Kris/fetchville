@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 import subprocess
@@ -117,3 +118,18 @@ def test_only_listed_sites_may_call_from_a_browser():
     env = {**os.environ, "HUB_ORIGINS": "https://good.example"}
     out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, cwd=Path(__file__).parents[1])
     assert out.stdout.split() == ["https://good.example", "None"], out.stderr
+
+
+def test_slow_answers_keep_the_connection_busy(site, monkeypatch):
+    client, _ = site
+    quick = api.Agent.run
+
+    async def slow(self, *args):
+        await asyncio.sleep(0.2)
+        return await quick(self, *args)
+
+    monkeypatch.setattr(api, "HEARTBEAT", 0.05)
+    monkeypatch.setattr(api.Agent, "run", slow)
+    response, events = ask(client, question="hello")
+    assert response.text.startswith(":  ") and response.text.count(": still working") >= 2
+    assert events[-1]["text"] == "All done"

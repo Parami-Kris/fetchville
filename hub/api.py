@@ -26,6 +26,7 @@ from mcp_servers.talent import server as talent
 
 log = logging.getLogger(__name__)
 HOUSES = {"market": market.mcp, "career": talent.mcp}
+HEARTBEAT = 10  # seconds; the page gives up after 35 without hearing anything
 SITE = Path(__file__).parents[1] / "web" / "dist"
 
 app = FastAPI(title="Fetch Ville", docs_url=None, redoc_url=None)
@@ -132,8 +133,16 @@ async def ask(body: Ask, request: Request):
 
     async def stream():
         try:
+            yield f":{' ' * 2048}\n\n"  # filler and heartbeats: hosts' proxies may hold back small or quiet replies
             yield _line({"type": "start", "left": left})
-            while (event := await events.get()) is not None:
+            while True:
+                try:
+                    event = await asyncio.wait_for(events.get(), HEARTBEAT)
+                except TimeoutError:
+                    yield ": still working\n\n"
+                    continue
+                if event is None:
+                    break
                 yield _line(event)
         finally:
             task.cancel()  # the visitor left: stop spending

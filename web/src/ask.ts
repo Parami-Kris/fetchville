@@ -32,6 +32,7 @@ async function fail(response: Response): Promise<never> {
 /** Empty when the backend also serves this page. */
 const API = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
 const PATIENCE = 180_000
+const SILENCE = 35_000
 
 let ready: Promise<void> | undefined
 
@@ -56,10 +57,13 @@ async function poll() {
   throw new HubError('The hub did not wake up. Try again in a few minutes.', 503)
 }
 
-async function call(path: string, options: RequestInit): Promise<Response> {
-  const { signal } = options
+async function awake(signal?: AbortSignal | null) {
   signal?.throwIfAborted()
   await Promise.race([wake(), new Promise((_, stop) => signal?.addEventListener('abort', () => stop(signal.reason), { once: true }))])
+}
+
+async function call(path: string, options: RequestInit): Promise<Response> {
+  await awake(options.signal)
   try {
     return await fetch(API + path, options)
   } catch (error) {
@@ -82,6 +86,23 @@ export async function ask(
   onEvent: (event: HubEvent) => void,
   signal: AbortSignal,
 ): Promise<void> {
+  await awake(signal)
+  // The backend sends something at least every 10 seconds, so a long silence means the reply is lost.
+  const silence = new AbortController()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const heard = () => {
+    clearTimeout(timer)
+    timer = setTimeout(() => silence.abort(new HubError('The connection went quiet. Try asking again.', 504)), SILENCE)
+  }
+  heard()
+  try {
+    await listen(body, onEvent, AbortSignal.any([signal, silence.signal]), heard)
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function listen(body: object, onEvent: (event: HubEvent) => void, signal: AbortSignal, heard: () => void): Promise<void> {
   const response = await call('/api/ask', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -94,6 +115,7 @@ export async function ask(
   let answered = false
   for (;;) {
     const { value, done } = await reader.read()
+    heard()
     if (done) break
     buffer += value
     const parts = buffer.split('\n\n')
