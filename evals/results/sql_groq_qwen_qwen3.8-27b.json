@@ -1,0 +1,207 @@
+[
+ {
+  "question": "How many groups are there?",
+  "wanted": [
+   494
+  ],
+  "ok": true,
+  "seconds": 1.3,
+  "answer": "There are 494 groups.",
+  "sql": "SELECT COUNT(DISTINCT group_id) AS group_count FROM sample_event_guests"
+ },
+ {
+  "question": "How many groups have not paid yet?",
+  "wanted": [
+   256
+  ],
+  "ok": true,
+  "seconds": 0.4,
+  "answer": "256 groups have not paid yet.",
+  "sql": "SELECT COUNT(DISTINCT group_id) AS unpaid_groups FROM sample_event_guests WHERE payment_status = 'unpaid'"
+ },
+ {
+  "question": "Which country has the most attendees, and how many?",
+  "wanted": [
+   "Saint Vincent and the Grenadines",
+   11
+  ],
+  "ok": true,
+  "seconds": 0.5,
+  "answer": "Saint Vincent and the Grenadines has the most attendees, with a total of 11.",
+  "sql": "SELECT country, COUNT(*) AS attendee_count\nFROM sample_event_guests\nGROUP BY country\nORDER BY attendee_count DESC\nLIMIT 1"
+ },
+ {
+  "question": "How many attendees are over 60 years old?",
+  "wanted": [
+   347
+  ],
+  "ok": true,
+  "seconds": 0.5,
+  "answer": "There are 361 attendees over 60 years old.",
+  "sql": "SELECT COUNT(*) AS attendees_over_60 FROM sample_event_guests WHERE date_of_birth < '1966-12-29'"
+ },
+ {
+  "question": "How many attendees were born in the 1990s?",
+  "wanted": [
+   161
+  ],
+  "ok": true,
+  "seconds": 1.7,
+  "answer": "161 attendees were born in the 1990s.",
+  "sql": "SELECT COUNT(*) AS attendee_count FROM sample_event_guests WHERE date_of_birth >= '1990-01-01' AND date_of_birth < '2000-01-01'"
+ },
+ {
+  "question": "How many women who have paid wear size M?",
+  "wanted": [
+   32
+  ],
+  "ok": true,
+  "seconds": 12.6,
+  "answer": "32 women who have paid wear size M.",
+  "sql": "SELECT COUNT(*) AS count FROM sample_event_guests WHERE gender = 'Female' AND payment_status = 'paid' AND shirt_size = 'M'"
+ },
+ {
+  "question": "What percentage of attendees have paid, to one decimal place?",
+  "wanted": [
+   48.7
+  ],
+  "ok": true,
+  "seconds": 12.7,
+  "answer": "48.7% of attendees have paid.",
+  "sql": "SELECT ROUND(100.0 * SUM(CASE WHEN payment_status = 'paid' THEN 1 ELSE 0 END) / COUNT(*), 1) AS paid_percentage FROM sample_event_guests"
+ },
+ {
+  "question": "How many groups have more than 3 attendees listed?",
+  "wanted": [
+   0
+  ],
+  "ok": true,
+  "seconds": 12.6,
+  "answer": "No groups have more than 3 attendees listed.",
+  "sql": "SELECT COUNT(*) AS group_count FROM (SELECT group_id FROM sample_event_guests GROUP BY group_id HAVING COUNT(*) > 3)"
+ },
+ {
+  "question": "What is the largest number of attendees listed in any one group?",
+  "wanted": [
+   3
+  ],
+  "ok": true,
+  "seconds": 12.6,
+  "answer": "The largest number of attendees listed in any one group is 3.",
+  "sql": "SELECT MAX(family_members) AS max_attendees FROM sample_event_guests"
+ },
+ {
+  "question": "How many different countries do attendees come from?",
+  "wanted": [
+   240
+  ],
+  "ok": true,
+  "seconds": 12.6,
+  "answer": "Attendees come from 240 different countries.",
+  "sql": "SELECT COUNT(DISTINCT country) AS num_countries FROM sample_event_guests"
+ },
+ {
+  "question": "Which shirt size is most common among men, and how many need it?",
+  "wanted": [
+   "L",
+   93
+  ],
+  "ok": true,
+  "seconds": 12.7,
+  "answer": "The most common shirt size among men is L, needed by 93 people.",
+  "sql": "SELECT shirt_size, COUNT(*) AS count\nFROM sample_event_guests\nWHERE gender = 'Male'\nGROUP BY shirt_size\nORDER BY count DESC\nLIMIT 1"
+ },
+ {
+  "question": "In which month are the most attendees born, and how many? Give the month's name.",
+  "wanted": [
+   "October",
+   94
+  ],
+  "ok": true,
+  "seconds": 12.8,
+  "answer": "The most attendees are born in October, with a total of 94.",
+  "sql": "SELECT\n  strftime('%m', date_of_birth) AS month_number,\n  COUNT(*) AS attendee_count\nFROM sample_event_guests\nGROUP BY strftime('%m', date_of_birth)\nORDER BY attendee_count DESC, month_number ASC\nLIMIT 1"
+ },
+ {
+  "question": "What is the average age of attendees, to one decimal place?",
+  "wanted": [
+   50.9
+  ],
+  "ok": true,
+  "seconds": 12.5,
+  "answer": "The average age of attendees is 50.9 years.",
+  "sql": "SELECT ROUND(AVG(CAST(strftime('%Y', '2026-12-29') AS INTEGER) - CAST(strftime('%Y', date_of_birth) AS INTEGER)), 1) AS average_age FROM sample_event_guests"
+ },
+ {
+  "question": "How many attendees need accommodation but have not paid?",
+  "wanted": [
+   280
+  ],
+  "ok": true,
+  "seconds": 12.8,
+  "answer": "280 attendees need accommodation but have not paid.",
+  "sql": "SELECT COUNT(*) AS count FROM sample_event_guests WHERE accommodation = 'y' AND payment_status = 'unpaid'"
+ },
+ {
+  "question": "What is the second most popular room category, and how many attendees chose it?",
+  "wanted": [
+   "offsite king room 950",
+   244
+  ],
+  "ok": true,
+  "seconds": 12.5,
+  "answer": "The second most popular room category is the offsite king room 950, chosen by 244 attendees.",
+  "sql": "SELECT room_category, COUNT(*) AS attendee_count\nFROM sample_event_guests\nGROUP BY room_category\nORDER BY attendee_count DESC\nLIMIT 1 OFFSET 1"
+ },
+ {
+  "question": "How many attendees have an email address ending in example.org?",
+  "wanted": [
+   343
+  ],
+  "ok": true,
+  "seconds": 12.5,
+  "answer": "343 attendees have an email address ending in example.org.",
+  "sql": "SELECT COUNT(*) AS attendee_count FROM sample_event_guests WHERE email LIKE '%@example.org'"
+ },
+ {
+  "question": "How many groups include people from more than one country?",
+  "wanted": [
+   338
+  ],
+  "ok": true,
+  "seconds": 12.7,
+  "answer": "338 groups include people from more than one country.",
+  "sql": "SELECT COUNT(*) AS group_count\nFROM (\n    SELECT group_id\n    FROM sample_event_guests\n    GROUP BY group_id\n    HAVING COUNT(DISTINCT country) > 1\n) AS multi_country_groups"
+ },
+ {
+  "question": "What is the full legal name of the oldest attendee?",
+  "wanted": [
+   "Kimberly Nash"
+  ],
+  "ok": true,
+  "seconds": 12.5,
+  "answer": "The full legal name of the oldest attendee is Kimberly Nash.",
+  "sql": "SELECT legal_name FROM sample_event_guests ORDER BY date_of_birth ASC LIMIT 1"
+ },
+ {
+  "question": "Among attendees who have not paid, which gender is the largest and how many are there?",
+  "wanted": [
+   "Male",
+   181
+  ],
+  "ok": true,
+  "seconds": 12.8,
+  "answer": "Among unpaid attendees, there are 181 males, making them the largest gender group.",
+  "sql": "SELECT gender, COUNT(*) AS attendee_count\nFROM sample_event_guests\nWHERE payment_status = 'unpaid'\nGROUP BY gender\nORDER BY attendee_count DESC\nLIMIT 1"
+ },
+ {
+  "question": "How many first names are shared by more than 5 attendees? Use the spiritual name.",
+  "wanted": [
+   44
+  ],
+  "ok": true,
+  "seconds": 12.6,
+  "answer": "44 first names are shared by more than 5 attendees.",
+  "sql": "SELECT COUNT(*) AS shared_first_name_count\nFROM (\n  SELECT spiritual_name\n  FROM sample_event_guests\n  GROUP BY spiritual_name\n  HAVING COUNT(*) > 5\n)"
+ }
+]

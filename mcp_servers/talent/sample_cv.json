@@ -1,0 +1,20 @@
+{
+  "name": "Sample Candidate",
+  "email": null,
+  "phone": null,
+  "linkedin": [],
+  "github": [],
+  "raw_skills": ["Python", "SQL", "FastAPI", "Docker", "Machine Learning", "PyTorch", "LangChain", "RAG", "Git", "React"],
+  "normalized_skills": ["Python", "SQL", "FastAPI", "Docker", "Machine Learning", "PyTorch", "LangChain", "Retrieval-Augmented Generation", "Git", "React"],
+  "education": [{"degree": "BSc Computer Science", "institution": "Example University", "year": "2023"}],
+  "experience": [
+    {
+      "job_title": "Junior Software Engineer",
+      "company": "Example Ltd",
+      "duration": "Jul 2023 - Aug 2025",
+      "description": "Built Python and FastAPI services, SQL reporting pipelines and an LLM document search tool."
+    }
+  ],
+  "projects": [{"name": "Document assistant", "technologies": ["Python", "LangChain", "Docker"], "description": "RAG chatbot over PDF manuals."}],
+  "certifications": []
+}

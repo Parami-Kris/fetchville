@@ -1,0 +1,17 @@
+# Render: New > Blueprint, pick this repository. It asks for the three keys once.
+services:
+  - type: web
+    name: fetchville
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    buildFilter:
+      paths: [hub/**, mcp_servers/**, requirements.txt, Dockerfile, .dockerignore]
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false

@@ -1,0 +1,207 @@
+[
+ {
+  "question": "How many groups are there?",
+  "wanted": [
+   494
+  ],
+  "ok": true,
+  "seconds": 43.6,
+  "answer": "There are 494 groups.",
+  "sql": "SELECT COUNT(DISTINCT group_id) FROM attendees"
+ },
+ {
+  "question": "How many groups have not paid yet?",
+  "wanted": [
+   256
+  ],
+  "ok": true,
+  "seconds": 2.3,
+  "answer": "256 groups have not paid yet.",
+  "sql": "SELECT COUNT(DISTINCT group_id) FROM attendees WHERE payment_status = 'unpaid'"
+ },
+ {
+  "question": "Which country has the most attendees, and how many?",
+  "wanted": [
+   "Saint Vincent and the Grenadines",
+   11
+  ],
+  "ok": true,
+  "seconds": 7.8,
+  "answer": "Korea has the most attendees with 11 people.",
+  "sql": "SELECT country, COUNT(*) as attendee_count FROM attendees WHERE country IS NOT NULL GROUP BY country ORDER BY attendee_count DESC LIMIT 1"
+ },
+ {
+  "question": "How many attendees are over 60 years old?",
+  "wanted": [
+   347
+  ],
+  "ok": false,
+  "seconds": 8.5,
+  "answer": "There are 0 attendees over 60 years old.",
+  "sql": "SELECT COUNT(*) FROM attendees WHERE YEAR(CURDATE()) - YEAR(STR_TO_DATE(date_of_birth, '%d-%m-%Y')) > 60 AND STR_TO_DATE(CONCAT(MONTH(STR_TO_DATE(date_of_birth, '%d-%m-%Y')), '-', DAY(STR_TO_DATE(date_of_birth, '%d-%m-%Y'))), '%m-%d') <= DATE_FORMAT(CURDATE(), '%m-%d')"
+ },
+ {
+  "question": "How many attendees were born in the 1990s?",
+  "wanted": [
+   161
+  ],
+  "ok": true,
+  "seconds": 7.6,
+  "answer": "There were 161 attendees born in the 1990s.",
+  "sql": "SELECT COUNT(*) FROM attendees WHERE date_of_birth LIKE '%-199%'"
+ },
+ {
+  "question": "How many women who have paid wear size M?",
+  "wanted": [
+   32
+  ],
+  "ok": false,
+  "seconds": 7.8,
+  "answer": "There are no women who have paid and wear size M.",
+  "sql": "SELECT COUNT(*) FROM attendees WHERE gender = 'woman' AND payment_status = 'paid' AND shirt_size = 'M'"
+ },
+ {
+  "question": "What percentage of attendees have paid, to one decimal place?",
+  "wanted": [
+   48.7
+  ],
+  "ok": true,
+  "seconds": 7.9,
+  "answer": "48.7% of attendees have paid.",
+  "sql": "SELECT ROUND(100.0 * SUM(CASE WHEN payment_status = 'paid' THEN 1 ELSE 0 END) / COUNT(*), 1) AS percentage_paid FROM attendees"
+ },
+ {
+  "question": "How many groups have more than 3 attendees listed?",
+  "wanted": [
+   0
+  ],
+  "ok": true,
+  "seconds": 7.7,
+  "answer": "There are no groups with more than 3 attendees.",
+  "sql": "SELECT COUNT(DISTINCT group_id) FROM attendees GROUP BY group_id HAVING COUNT(*) > 3"
+ },
+ {
+  "question": "What is the largest number of attendees listed in any one group?",
+  "wanted": [
+   3
+  ],
+  "ok": true,
+  "seconds": 8.0,
+  "answer": "The largest number of attendees in any one group is 3.",
+  "sql": "SELECT MAX(attendee_count) FROM (SELECT group_id, COUNT(*) as attendee_count FROM attendees GROUP BY group_id) as group_counts"
+ },
+ {
+  "question": "How many different countries do attendees come from?",
+  "wanted": [
+   240
+  ],
+  "ok": true,
+  "seconds": 7.3,
+  "answer": "Attendees come from 240 different countries.",
+  "sql": "SELECT COUNT(DISTINCT country) FROM attendees"
+ },
+ {
+  "question": "Which shirt size is most common among men, and how many need it?",
+  "wanted": [
+   "L",
+   93
+  ],
+  "ok": true,
+  "seconds": 7.9,
+  "answer": "The most common shirt size among men is Large (L), with 93 men needing it.",
+  "sql": "SELECT shirt_size, COUNT(*) as count\nFROM attendees\nWHERE gender = 'Male'\nGROUP BY shirt_size\nORDER BY count DESC\nLIMIT 1"
+ },
+ {
+  "question": "In which month are the most attendees born, and how many? Give the month's name.",
+  "wanted": [
+   "October",
+   94
+  ],
+  "ok": false,
+  "seconds": 6.5,
+  "answer": "Sorry, I couldn't answer that: query failed schema validation: Expression #1 of SELECT list is not in GROUP BY clause and contains nonaggregated column 'llm_sql_query.attendees.date_of_birth' which is not functionally dependent on columns in GROUP BY clause; this is incompatible with sql_mode=only_full_group_by",
+  "sql": ""
+ },
+ {
+  "question": "What is the average age of attendees, to one decimal place?",
+  "wanted": [
+   50.9
+  ],
+  "ok": true,
+  "seconds": 7.9,
+  "answer": "The average age of attendees is 50.9 years.",
+  "sql": "SELECT ROUND(AVG(YEAR(CURDATE()) - YEAR(STR_TO_DATE(date_of_birth, '%d-%m-%Y'))), 1) FROM attendees"
+ },
+ {
+  "question": "How many attendees need accommodation but have not paid?",
+  "wanted": [
+   280
+  ],
+  "ok": false,
+  "seconds": 7.5,
+  "answer": "513 attendees need accommodation but have not paid.",
+  "sql": "SELECT COUNT(*) FROM attendees WHERE accommodation IS NOT NULL AND accommodation != '' AND payment_status = 'unpaid'"
+ },
+ {
+  "question": "What is the second most popular room category, and how many attendees chose it?",
+  "wanted": [
+   "offsite king room 950",
+   244
+  ],
+  "ok": true,
+  "seconds": 8.0,
+  "answer": "The second most popular room category is the offsite king room 950, which was chosen by 244 attendees.",
+  "sql": "SELECT room_category, COUNT(*) as attendee_count\nFROM attendees\nWHERE room_category IS NOT NULL\nGROUP BY room_category\nORDER BY attendee_count DESC\nLIMIT 1 OFFSET 1"
+ },
+ {
+  "question": "How many attendees have an email address ending in example.org?",
+  "wanted": [
+   343
+  ],
+  "ok": true,
+  "seconds": 7.8,
+  "answer": "There are 343 attendees with an email address ending in example.org.",
+  "sql": "SELECT COUNT(*) FROM attendees WHERE email LIKE '%@example.org'"
+ },
+ {
+  "question": "How many groups include people from more than one country?",
+  "wanted": [
+   338
+  ],
+  "ok": true,
+  "seconds": 7.9,
+  "answer": "There are 338 groups that include people from more than one country.",
+  "sql": "SELECT COUNT(DISTINCT group_id) FROM (SELECT group_id FROM attendees GROUP BY group_id HAVING COUNT(DISTINCT country) > 1) AS multi_country_groups"
+ },
+ {
+  "question": "What is the full legal name of the oldest attendee?",
+  "wanted": [
+   "Kimberly Nash"
+  ],
+  "ok": true,
+  "seconds": 7.7,
+  "answer": "The full legal name of the oldest attendee is Kimberly Nash.",
+  "sql": "SELECT legal_name FROM attendees ORDER BY STR_TO_DATE(date_of_birth, '%d-%m-%Y') ASC LIMIT 1"
+ },
+ {
+  "question": "Among attendees who have not paid, which gender is the largest and how many are there?",
+  "wanted": [
+   "Male",
+   181
+  ],
+  "ok": true,
+  "seconds": 7.8,
+  "answer": "Among attendees who have not paid, Male is the largest gender group with 181 people.",
+  "sql": "SELECT gender, COUNT(*) as count\nFROM attendees\nWHERE payment_status = 'unpaid'\nGROUP BY gender\nORDER BY count DESC\nLIMIT 1"
+ },
+ {
+  "question": "How many first names are shared by more than 5 attendees? Use the spiritual name.",
+  "wanted": [
+   44
+  ],
+  "ok": true,
+  "seconds": 8.3,
+  "answer": "There are 44 first names that are shared by more than 5 attendees based on their spiritual names.",
+  "sql": "SELECT COUNT(*) as shared_first_names\nFROM (\n  SELECT SUBSTRING_INDEX(spiritual_name, ' ', 1) as first_name\n  FROM attendees\n  WHERE spiritual_name IS NOT NULL AND spiritual_name != ''\n  GROUP BY SUBSTRING_INDEX(spiritual_name, ' ', 1)\n  HAVING COUNT(*) > 5\n) as subquery"
+ }
+]

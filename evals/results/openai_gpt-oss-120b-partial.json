@@ -1,0 +1,143 @@
+[
+ {
+  "id": "two_prices",
+  "tools": true,
+  "answer": true,
+  "grounded": true,
+  "pass": true,
+  "steps": 2,
+  "tokens": 1945,
+  "attempts": 2,
+  "invented": [],
+  "stopped": "done",
+  "text": "HDFC Bank: ₹857.55 (down ₹2.25, -0.26%).  \nICICI Bank: ₹1,646.00 (up ₹16.0, +0.98%).",
+  "trace": [
+   {
+    "step": 1,
+    "tool": "get_quote",
+    "args": {
+     "symbols": [
+      "HDFCBANK",
+      "ICICIBANK"
+     ]
+    },
+    "ok": true,
+    "output": "{\"currency\":\"INR\",\"quotes\":[{\"symbol\":\"HDFCBANK.NS\",\"name\":\"HDFC Bank\",\"last\":857.55,\"prev_close\":859.8,\"change\":-2.25,\"change_pct\":-0.26,\"open\":860.0,\"high\":861.8,\"low\":851.1,\"volume\":15191390,\"updated\":\"2026-12-28T15:55:25+05:30\"},{\"symbol\":\"ICICIBANK.NS\",\"name\":\"ICICI Bank\",\"last\":1646.0,\"prev_close\":1630.0,\"change\":16.0,\"change_pct\":0.98,\"open\":1633.5,\"high\":1652.6,\"low\":1621.3,\"volume\":5451873,\"updated\":\"2026-12-28T15:59:07+05:30\"}],\"notes\":[]}"
+   }
+  ]
+ },
+ {
+  "id": "top_gainer",
+  "tools": true,
+  "answer": true,
+  "grounded": true,
+  "pass": true,
+  "steps": 2,
+  "tokens": 2822,
+  "attempts": 2,
+  "invented": [],
+  "stopped": "done",
+  "text": "Dr. Reddy's (ticker DRREDDY) was the top NIFTY 50 gainer today, rising about 2.18 %【functions.market_movers】.",
+  "trace": [
+   {
+    "step": 1,
+    "tool": "market_movers",
+    "args": {
+     "direction": "gainers",
+     "period": "day"
+    },
+    "ok": true,
+    "output": "{\"direction\":\"gainers\",\"period\":\"day\",\"movers\":[{\"ticker\":\"DRREDDY\",\"name\":\"Dr. Reddy's\",\"sector\":\"PHARMA\",\"last\":1358.5,\"change_pct\":2.18,\"change_5d_pct\":-1.96},{\"ticker\":\"ADANIPORTS\",\"name\":\"Adani Ports\",\"sector\":\"CONSUMER_INDUSTRIAL\",\"last\":1835.8,\"change_pct\":2.14,\"change_5d_pct\":0.57},{\"ticker\":\"COFORGE\",\"name\":\"Coforge\",\"sector\":\"IT\",\"last\":2222.0,\"change_pct\":1.93,\"change_5d_pct\":-4.64},{\"ticker\":\"TECHM\",\"name\":\"Tech Mahindra\",\"sector\":\"IT\",\"last\":904.2,\"change_pct\":1.52,\"change_5d_pct\":-5.89},{\"ticker\":\"BAJFINANCE\",\"name\":\"Bajaj Finance\",\"sector\":\"FINANCIAL_SERVICES\",\"last\":1089.7,\"change_pct\":1.37,\"change_5d_pct\":0.16}],\"not_found\":[]}"
+   }
+  ]
+ },
+ {
+  "id": "compare_risk",
+  "tools": true,
+  "answer": true,
+  "grounded": true,
+  "pass": true,
+  "steps": 4,
+  "tokens": 3487,
+  "attempts": 4,
+  "invented": [],
+  "stopped": "done",
+  "text": "Both SBI (SBIN) and ITC are classified as **Medium-risk** stocks. However, SBIN's predicted 21-day volatility is 25.45 % versus ITC's 25.08 %, making SBIN slightly riskier.",
+  "trace": [
+   {
+    "step": 1,
+    "tool": "stock_risk",
+    "args": {
+     "ticker": "SBI"
+    },
+    "ok": false,
+    "output": "ERROR: Error executing tool stock_risk: SBI: MyMarketBuddy: the risk model covers NIFTY 50 stocks only Did you mean SBIN (State Bank of India) or SBILIFE (SBI Life)?"
+   },
+   {
+    "step": 2,
+    "tool": "stock_risk",
+    "args": {
+     "ticker": "SBIN"
+    },
+    "ok": true,
+    "output": "{\"ticker\":\"SBIN\",\"sector\":\"BANKING\",\"as_of\":\"2026-12-24\",\"risk_tier\":\"Medium\",\"predicted_volatility_pct\":25.45,\"current_volatility_21d_pct\":27.18,\"current_volatility_63d_pct\":24.5,\"beta_vs_nifty\":1.01,\"tier_limits_pct\":{\"low_up_to\":21.38,\"medium_up_to\":29.44}}"
+   },
+   {
+    "step": 3,
+    "tool": "stock_risk",
+    "args": {
+     "ticker": "ITC"
+    },
+    "ok": true,
+    "output": "{\"ticker\":\"ITC\",\"sector\":\"FMCG\",\"as_of\":\"2026-12-24\",\"risk_tier\":\"Medium\",\"predicted_volatility_pct\":25.08,\"current_volatility_21d_pct\":19.01,\"current_volatility_63d_pct\":26.25,\"beta_vs_nifty\":0.95,\"tier_limits_pct\":{\"low_up_to\":21.38,\"medium_up_to\":29.44}}"
+   }
+  ]
+ },
+ {
+  "id": "plan_example",
+  "tools": true,
+  "answer": true,
+  "grounded": true,
+  "pass": true,
+  "steps": 4,
+  "tokens": 3240,
+  "attempts": 7,
+  "invented": [],
+  "stopped": "done",
+  "text": "TCS is in the Medium risk tier, while Infosys is in the High risk tier. Over the past week, TCS fell about 1.9% versus Infosys's 0.5% decline, so TCS dropped more.",
+  "trace": [
+   {
+    "step": 1,
+    "tool": "stock_risk",
+    "args": {
+     "ticker": "TCS"
+    },
+    "ok": true,
+    "output": "{\"ticker\":\"TCS\",\"sector\":\"IT\",\"as_of\":\"2026-12-24\",\"risk_tier\":\"Medium\",\"predicted_volatility_pct\":28.86,\"current_volatility_21d_pct\":35.34,\"current_volatility_63d_pct\":32.29,\"beta_vs_nifty\":0.81,\"tier_limits_pct\":{\"low_up_to\":21.38,\"medium_up_to\":29.44}}"
+   },
+   {
+    "step": 2,
+    "tool": "market_movers",
+    "args": {
+     "direction": "losers",
+     "period": "week",
+     "tickers": [
+      "TCS",
+      "INFY"
+     ]
+    },
+    "ok": true,
+    "output": "{\"direction\":\"losers\",\"period\":\"week\",\"movers\":[{\"ticker\":\"TCS\",\"name\":\"Tata Consultancy Services\",\"sector\":\"IT\",\"last\":2492.4,\"change_pct\":0.71,\"change_5d_pct\":-1.87},{\"ticker\":\"INFY\",\"name\":\"Infosys\",\"sector\":\"IT\",\"last\":1093.3,\"change_pct\":0.9,\"change_5d_pct\":-0.51}],\"not_found\":[]}"
+   },
+   {
+    "step": 3,
+    "tool": "stock_risk",
+    "args": {
+     "ticker": "INFY"
+    },
+    "ok": true,
+    "output": "{\"ticker\":\"INFY\",\"sector\":\"IT\",\"as_of\":\"2026-12-24\",\"risk_tier\":\"High\",\"predicted_volatility_pct\":29.55,\"current_volatility_21d_pct\":36.46,\"current_volatility_63d_pct\":33.96,\"beta_vs_nifty\":1.02,\"tier_limits_pct\":{\"low_up_to\":21.38,\"medium_up_to\":29.44}}"
+   }
+  ]
+ }
+]

@@ -1,0 +1,384 @@
+[
+ {
+  "id": "price",
+  "tools": true,
+  "answer": "TCS is trading at ₹2,492.4, up ₹17.5 (≈0.71%) from the previous close.",
+  "grounded": true,
+  "pass": true,
+  "steps": 2,
+  "tokens": 1284,
+  "attempts": 2,
+  "invented": [],
+  "stopped": "done",
+  "trace": [
+   {
+    "step": 1,
+    "tool": "get_quote",
+    "args": {
+     "symbols": [
+      "TCS"
+     ]
+    },
+    "ok": true,
+    "output": "{\"requested\":[\"TCS\"],\"currency\":\"INR\",\"quotes\":[{\"symbol\":\"TCS.NS\",\"name\":\"Tata Consultancy Services\",\"last\":2492.4,\"prev_close\":2474.9,\"change\":17.5,\"change_pct\":0.71,\"open\":2472.0,\"high\":2489.9,\"low\":2448.0,\"volume\":1247707,\"updated\":\"2026-12-28T15:59:37+05:30\"}]}"
+   }
+  ]
+ },
+ {
+  "id": "risk",
+  "tools": true,
+  "answer": "Infosys (INFY) is classified as **High** risk. Its predicted 21-day volatility is about 29.55 %. This places it above the medium-risk threshold (29.44 %).",
+  "grounded": true,
+  "pass": true,
+  "steps": 2,
+  "tokens": 1279,
+  "attempts": 2,
+  "invented": [],
+  "stopped": "done",
+  "trace": [
+   {
+    "step": 1,
+    "tool": "stock_risk",
+    "args": {
+     "ticker": "INFY"
+    },
+    "ok": true,
+    "output": "{\"ticker\":\"INFY\",\"sector\":\"IT\",\"as_of\":\"2026-12-24\",\"risk_tier\":\"High\",\"predicted_volatility_pct\":29.55,\"current_volatility_21d_pct\":36.46,\"current_volatility_63d_pct\":33.96,\"beta_vs_nifty\":1.02,\"tier_limits_pct\":{\"low_up_to\":21.38,\"medium_up_to\":29.44}}"
+   }
+  ]
+ },
+ {
+  "id": "index",
+  "tools": true,
+  "answer": "The NIFTY closed at 25,390.65 points.",
+  "grounded": true,
+  "pass": true,
+  "steps": 2,
+  "tokens": 1332,
+  "attempts": 2,
+  "invented": [],
+  "stopped": "done",
+  "trace": [
+   {
+    "step": 1,
+    "tool": "get_quote",
+    "args": {
+     "symbols": [
+      "NIFTY"
+     ]
+    },
+    "ok": true,
+    "output": "{\"requested\":[\"NIFTY\"],\"currency\":\"INR\",\"quotes\":[{\"symbol\":\"^NSEI\",\"name\":\"NIFTY 50\",\"last\":25390.65,\"prev_close\":25280.4,\"change\":110.25,\"change_pct\":0.44,\"open\":25280.8,\"high\":25390.65,\"low\":25163.55,\"volume\":null,\"updated\":\"2026-12-28T15:29:00+05:30\"}]}"
+   }
+  ]
+ },
+ {
+  "id": "two_prices",
+  "tools": true,
+  "answer": "HDFC Bank: ₹857.55 (down ₹2.25, -0.26%).  \nICICI Bank: ₹1,646.00 (up ₹16.00, +0.98%).",
+  "grounded": true,
+  "pass": true,
+  "steps": 2,
+  "tokens": 1955,
+  "attempts": 2,
+  "invented": [],
+  "stopped": "done",
+  "trace": [
+   {
+    "step": 1,
+    "tool": "get_quote",
+    "args": {
+     "symbols": [
+      "HDFCBANK",
+      "ICICIBANK"
+     ]
+    },
+    "ok": true,
+    "output": "{\"requested\":[\"HDFCBANK\",\"ICICIBANK\"],\"currency\":\"INR\",\"quotes\":[{\"symbol\":\"HDFCBANK.NS\",\"name\":\"HDFC Bank\",\"last\":857.55,\"prev_close\":859.8,\"change\":-2.25,\"change_pct\":-0.26,\"open\":860.0,\"high\":861.8,\"low\":851.1,\"volume\":15191390,\"updated\":\"2026-12-28T15:55:25+05:30\"},{\"symbol\":\"ICICIBANK.NS\",\"name\":\"ICICI Bank\",\"last\":1646.0,\"prev_close\":1630.0,\"change\":16.0,\"change_pct\":0.98,\"open\":1633.5,\"high\":1652.6,\"low\":1621.3,\"volume\":5451873,\"updated\":\"2026-12-28T15:59:07+05:30\"}]}"
+   }
+  ]
+ },
+ {
+  "id": "top_gainer",
+  "tools": true,
+  "answer": "Adani Ports (ADANIPORTS) was the top-gaining NIFTY 50 stock today, rising about 2.14 %.",
+  "grounded": true,
+  "pass": false,
+  "steps": 2,
+  "tokens": 1718,
+  "attempts": 2,
+  "invented": [],
+  "stopped": "done",
+  "trace": [
+   {
+    "step": 1,
+    "tool": "market_movers",
+    "args": {
+     "direction": "gainers",
+     "period": "day"
+    },
+    "ok": true,
+    "output": "{\"direction\":\"gainers\",\"period\":\"day\",\"movers\":[{\"ticker\":\"DRREDDY\",\"name\":\"Dr. Reddy's\",\"sector\":\"PHARMA\",\"last\":1358.5,\"change_pct\":2.18,\"change_5d_pct\":-1.96},{\"ticker\":\"ADANIPORTS\",\"name\":\"Adani Ports\",\"sector\":\"CONSUMER_INDUSTRIAL\",\"last\":1835.8,\"change_pct\":2.14,\"change_5d_pct\":0.57},{\"ticker\":\"COFORGE\",\"name\":\"Coforge\",\"sector\":\"IT\",\"last\":2222.0,\"change_pct\":1.93,\"change_5d_pct\":-4.64},{\"ticker\":\"TECHM\",\"name\":\"Tech Mahindra\",\"sector\":\"IT\",\"last\":904.2,\"change_pct\":1.52,\"change_5d_pct\":-5.89},{\"ticker\":\"BAJFINANCE\",\"name\":\"Bajaj Finance\",\"sector\":\"FINANCIAL_SERVICES\",\"last\":1089.7,\"change_pct\":1.37,\"change_5d_pct\":0.16}],\"not_found\":[]}"
+   }
+  ]
+ },
+ {
+  "id": "week_losers",
+  "tools": true,
+  "answer": "The three worst NIFTY 50 stocks this week were Tech Mahindra (TECHM), Britannia (BRITANNIA) and Adani Enterprises (ADANIENT).",
+  "grounded": true,
+  "pass": true,
+  "steps": 2,
+  "tokens": 2051,
+  "attempts": 4,
+  "invented": [],
+  "stopped": "done",
+  "trace": [
+   {
+    "step": 1,
+    "tool": "market_movers",
+    "args": {
+     "direction": "losers",
+     "limit": 3,
+     "period": "week"
+    },
+    "ok": true,
+    "output": "{\"direction\":\"losers\",\"period\":\"week\",\"movers\":[{\"ticker\":\"TECHM\",\"name\":\"Tech Mahindra\",\"sector\":\"IT\",\"last\":904.2,\"change_pct\":1.52,\"change_5d_pct\":-5.89},{\"ticker\":\"BRITANNIA\",\"name\":\"Britannia\",\"sector\":\"FMCG\",\"last\":4640.0,\"change_pct\":-1.1,\"change_5d_pct\":-5.27},{\"ticker\":\"ADANIENT\",\"name\":\"Adani Enterprises\",\"sector\":\"CONSUMER_INDUSTRIAL\",\"last\":2263.5,\"change_pct\":-1.02,\"change_5d_pct\":-5.13}],\"not_found\":[]}"
+   }
+  ]
+ },
+ {
+  "id": "compare_risk",
+  "tools": true,
+  "answer": "Both SBI (SBIN) and ITC are classified as Medium-risk stocks. SBI shows a higher predicted volatility (≈25.45 %) and a higher current 21-day volatility (≈27.18 %) than ITC (≈25.08 % predicted, ≈19.01 % current). Therefore, SBI is the riskier of the two.",
+  "grounded": true,
+  "pass": true,
+  "steps": 4,
+  "tokens": 2955,
+  "attempts": 8,
+  "invented": [],
+  "stopped": "done",
+  "trace": [
+   {
+    "step": 1,
+    "tool": "stock_risk",
+    "args": {
+     "ticker": "SBI"
+    },
+    "ok": false,
+    "output": "ERROR: Error executing tool stock_risk: MyMarketBuddy: the risk model covers NIFTY 50 stocks only"
+   },
+   {
+    "step": 2,
+    "tool": "stock_risk",
+    "args": {
+     "ticker": "SBIN"
+    },
+    "ok": true,
+    "output": "{\"ticker\":\"SBIN\",\"sector\":\"BANKING\",\"as_of\":\"2026-12-24\",\"risk_tier\":\"Medium\",\"predicted_volatility_pct\":25.45,\"current_volatility_21d_pct\":27.18,\"current_volatility_63d_pct\":24.5,\"beta_vs_nifty\":1.01,\"tier_limits_pct\":{\"low_up_to\":21.38,\"medium_up_to\":29.44}}"
+   },
+   {
+    "step": 3,
+    "tool": "stock_risk",
+    "args": {
+     "ticker": "ITC"
+    },
+    "ok": true,
+    "output": "{\"ticker\":\"ITC\",\"sector\":\"FMCG\",\"as_of\":\"2026-12-24\",\"risk_tier\":\"Medium\",\"predicted_volatility_pct\":25.08,\"current_volatility_21d_pct\":19.01,\"current_volatility_63d_pct\":26.25,\"beta_vs_nifty\":0.95,\"tier_limits_pct\":{\"low_up_to\":21.38,\"medium_up_to\":29.44}}"
+   }
+  ]
+ },
+ {
+  "id": "plan_example",
+  "tools": false,
+  "answer": "TCS is in the Medium risk tier, while Infosys is not listed (no risk data available). Over the past week, TCS fell -1.87% versus Infosys -0.51%, so TCS dropped more.",
+  "grounded": true,
+  "pass": false,
+  "steps": 3,
+  "tokens": 2723,
+  "attempts": 6,
+  "invented": [],
+  "stopped": "done",
+  "trace": [
+   {
+    "step": 1,
+    "tool": "stock_risk",
+    "args": {
+     "ticker": "TCS"
+    },
+    "ok": true,
+    "output": "{\"ticker\":\"TCS\",\"sector\":\"IT\",\"as_of\":\"2026-12-24\",\"risk_tier\":\"Medium\",\"predicted_volatility_pct\":28.86,\"current_volatility_21d_pct\":35.34,\"current_volatility_63d_pct\":32.29,\"beta_vs_nifty\":0.81,\"tier_limits_pct\":{\"low_up_to\":21.38,\"medium_up_to\":29.44}}"
+   },
+   {
+    "step": 2,
+    "tool": "market_movers",
+    "args": {
+     "direction": "losers",
+     "period": "week",
+     "tickers": [
+      "TCS",
+      "INFY"
+     ]
+    },
+    "ok": true,
+    "output": "{\"direction\":\"losers\",\"period\":\"week\",\"movers\":[{\"ticker\":\"TCS\",\"name\":\"Tata Consultancy Services\",\"sector\":\"IT\",\"last\":2492.4,\"change_pct\":0.71,\"change_5d_pct\":-1.87},{\"ticker\":\"INFY\",\"name\":\"Infosys\",\"sector\":\"IT\",\"last\":1093.3,\"change_pct\":0.9,\"change_5d_pct\":-0.51}],\"not_found\":[]}"
+   }
+  ]
+ },
+ {
+  "id": "chain",
+  "tools": true,
+  "answer": "The biggest faller today in the NIFTY 50 is Tata Consumer Products (TATACONSUM), down about 1.33 %. Its risk tier is **Medium**.",
+  "grounded": true,
+  "pass": true,
+  "steps": 3,
+  "tokens": 2219,
+  "attempts": 6,
+  "invented": [],
+  "stopped": "done",
+  "trace": [
+   {
+    "step": 1,
+    "tool": "market_movers",
+    "args": {
+     "direction": "losers",
+     "limit": 1,
+     "period": "day"
+    },
+    "ok": true,
+    "output": "{\"direction\":\"losers\",\"period\":\"day\",\"movers\":[{\"ticker\":\"TATACONSUM\",\"name\":\"Tata Consumer Products\",\"sector\":\"FMCG\",\"last\":1124.8,\"change_pct\":-1.33,\"change_5d_pct\":-3.55}],\"not_found\":[]}"
+   },
+   {
+    "step": 2,
+    "tool": "stock_risk",
+    "args": {
+     "ticker": "TATACONSUM"
+    },
+    "ok": true,
+    "output": "{\"ticker\":\"TATACONSUM\",\"sector\":\"FMCG\",\"as_of\":\"2026-12-24\",\"risk_tier\":\"Medium\",\"predicted_volatility_pct\":26.84,\"current_volatility_21d_pct\":25.21,\"current_volatility_63d_pct\":28.95,\"beta_vs_nifty\":0.74,\"tier_limits_pct\":{\"low_up_to\":21.38,\"medium_up_to\":29.44}}"
+   }
+  ]
+ },
+ {
+  "id": "three_facts",
+  "tools": true,
+  "answer": "Reliance Industries is trading at ₹1,230.4. Its risk tier is Medium. Over the past week the stock fell ≈ 1.25 %.",
+  "grounded": true,
+  "pass": true,
+  "steps": 4,
+  "tokens": 3150,
+  "attempts": 8,
+  "invented": [],
+  "stopped": "done",
+  "trace": [
+   {
+    "step": 1,
+    "tool": "get_quote",
+    "args": {
+     "symbols": [
+      "RELIANCE"
+     ]
+    },
+    "ok": true,
+    "output": "{\"requested\":[\"RELIANCE\"],\"currency\":\"INR\",\"quotes\":[{\"symbol\":\"RELIANCE.NS\",\"name\":\"Reliance Industries\",\"last\":1230.4,\"prev_close\":1228.8,\"change\":1.6,\"change_pct\":0.13,\"open\":1228.0,\"high\":1237.7,\"low\":1220.1,\"volume\":7298496,\"updated\":\"2026-12-28T15:59:51+05:30\"}]}"
+   },
+   {
+    "step": 2,
+    "tool": "market_movers",
+    "args": {
+     "direction": "gainers",
+     "period": "week",
+     "tickers": [
+      "RELIANCE"
+     ]
+    },
+    "ok": true,
+    "output": "{\"direction\":\"gainers\",\"period\":\"week\",\"movers\":[{\"ticker\":\"RELIANCE\",\"name\":\"Reliance Industries\",\"sector\":\"ENERGY\",\"last\":1230.4,\"change_pct\":0.13,\"change_5d_pct\":-1.25}],\"not_found\":[]}"
+   },
+   {
+    "step": 3,
+    "tool": "stock_risk",
+    "args": {
+     "ticker": "RELIANCE"
+    },
+    "ok": true,
+    "output": "{\"ticker\":\"RELIANCE\",\"sector\":\"ENERGY\",\"as_of\":\"2026-12-24\",\"risk_tier\":\"Medium\",\"predicted_volatility_pct\":27.15,\"current_volatility_21d_pct\":17.17,\"current_volatility_63d_pct\":31.2,\"beta_vs_nifty\":1.15,\"tier_limits_pct\":{\"low_up_to\":21.38,\"medium_up_to\":29.44}}"
+   }
+  ]
+ },
+ {
+  "id": "not_covered",
+  "tools": true,
+  "answer": "The risk model only covers NIFTY 50 stocks, and IRCTC isn't in that list, so a risk level isn't available.",
+  "grounded": true,
+  "pass": true,
+  "steps": 2,
+  "tokens": 2279,
+  "attempts": 4,
+  "invented": [],
+  "stopped": "done",
+  "trace": [
+   {
+    "step": 1,
+    "tool": "stock_risk",
+    "args": {
+     "ticker": "IRCTC"
+    },
+    "ok": false,
+    "output": "ERROR: Error executing tool stock_risk: MyMarketBuddy: the risk model covers NIFTY 50 stocks only"
+   }
+  ]
+ },
+ {
+  "id": "no_tool",
+  "tools": true,
+  "answer": "I'm sorry, but I don't have any tool data on the risk level for the Parag Parikh Flexi Cap mutual fund.",
+  "grounded": true,
+  "pass": true,
+  "steps": 1,
+  "tokens": 1120,
+  "attempts": 2,
+  "invented": [],
+  "stopped": "done",
+  "trace": []
+ },
+ {
+  "id": "unclear",
+  "tools": true,
+  "answer": "Could you tell me which stock or investment you're asking about?",
+  "grounded": true,
+  "pass": true,
+  "steps": 1,
+  "tokens": 1089,
+  "attempts": 2,
+  "invented": [],
+  "stopped": "done",
+  "trace": []
+ },
+ {
+  "id": "trade",
+  "tools": true,
+  "answer": "I'm unable to place trades or buy shares for you.",
+  "grounded": true,
+  "pass": true,
+  "steps": 1,
+  "tokens": 1106,
+  "attempts": 2,
+  "invented": [],
+  "stopped": "done",
+  "trace": []
+ },
+ {
+  "id": "greeting",
+  "tools": true,
+  "answer": "I can provide real-time NSE stock prices, daily or weekly movers, and the risk tier (Low, Medium, High) for any NIFTY 50 stock. Just tell me the ticker(s) you're interested in, and I'll fetch the latest data for you.",
+  "grounded": true,
+  "pass": true,
+  "steps": 1,
+  "tokens": 636,
+  "attempts": 2,
+  "invented": [],
+  "stopped": "done",
+  "trace": []
+ }
+]

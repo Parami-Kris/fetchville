@@ -1,0 +1,6 @@
+**
+!requirements.txt
+!hub
+!mcp_servers
+**/__pycache__
+**/.env
