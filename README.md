@@ -1,6 +1,7 @@
 # Fetch Ville
 
-One agent that uses my projects as tools.
+A small town where each house is one of my projects. Walk in, use its desks, and walk out.
+The Town hall has one agent that uses all of them as tools.
 
 ## Status
 
@@ -52,7 +53,23 @@ cd web && npm install && npm run build && cd ..
 
 Then open http://127.0.0.1:8001. Visitors get 20 questions a day each (`HUB_VISITOR_PER_DAY`) and 300 between them
 (`HUB_TOTAL_PER_DAY`). Behind a proxy such as Render's, set `HUB_BEHIND_PROXY=1` so visitors are told apart.
-The site always uses the sample CV. `node web/shot.mjs <folder>` takes design screenshots.
+
+Walk with the arrow keys and press Enter at a door, or tap a house. Esc, **Exit house** and the browser's Back button leave.
+
+| House | Desks | Connected to |
+|---|---|---|
+| Career, looking for a job | CV desk, Job board, Fitting room, My jobs | the Talent platform, straight from the visitor's browser with their own guest session or account |
+| Career, hiring | Job description, Candidate CVs, Ranking, Shortlists | the same |
+| Market | Stock screen, Movers board, Portfolio safe, Library | MyMarketBuddy, through `/api/market` |
+| Data | File desk, Reading table, Question desk | the visitor's own file, or a made-up guest list |
+| Town hall | One question for every house | the agent in `hub/agent.py`, with the sample CV |
+
+Each house has a clerk (`hub/clerk.py`): a free model that turns "find data jobs in Cork" into one action, which the page then
+carries out on the real project. Check it with `python -m evals.clerk`. CVs and job descriptions are read by `hub/reader.py`,
+because the Talent platform's own file reading depends on a Gemini call that currently fails. Its scoring of degree requirements
+does too, so rankings leave those out and say so.
+
+`node web/rooms.mjs <folder with shop.csv>` walks through every house in a real browser and saves screenshots there.
 
 ## Putting it online
 
@@ -69,8 +86,8 @@ Usage counts and uploaded files are kept in memory, so they reset whenever the b
 
 ## Your own data
 
-Upload a CSV, TSV or SQLite file (up to 5 MB, 100,000 rows, 12 tables) with the + button, by dropping it on the page, or
-in the Data house. Excel files and connections to live databases are not supported.
+Upload a CSV, TSV or SQLite file (up to 5 MB, 100,000 rows, 12 tables) in the Data house, by dropping it on the town, or
+with the + button in the Town hall. Excel files and connections to live databases are not supported.
 
 Files stay in the server's memory, are read-only, and are forgotten after an hour without questions or when the server
 restarts. Column names, example values and query results go to the AI providers (Groq and Cloudflare), so keep private data out.
@@ -92,7 +109,11 @@ Check SQL accuracy with `python -m evals.data_questions <provider:model> ...`.
 
 ## Usage limits
 
-Job searches are capped at 3 a day (`TALENT_SEARCHES_PER_DAY`): one new Irish search can use about 44 of the
+Each visitor can send the clerks 60 requests and have 40 documents read a day (400 and 300 for everyone together). The Career
+house also follows the Talent platform's own limits, such as 10 new guests an hour from one address,
+and the page stops at 6 new job searches a day per browser.
+
+The Town hall's job searches are capped at 3 a day (`TALENT_SEARCHES_PER_DAY`): one new Irish search can use about 44 of the
 Talent platform's 5,000 free monthly Bright Data requests. Repeats within 6 hours are cached and free.
 
 Each server process caches replies, sends at most 2 requests at a time and 30 a minute to the backend.

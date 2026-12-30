@@ -1,4 +1,5 @@
 import type { HouseId } from './houses'
+import type { Cv, Jd } from './career/talent'
 
 export type HubEvent =
   | { type: 'start'; left: number }
@@ -77,6 +78,41 @@ export async function upload(file: File): Promise<Upload> {
   const response = await call(`/api/data?name=${encodeURIComponent(file.name.slice(-150))}`, { method: 'POST', body: file })
   return response.ok ? response.json() : fail(response)
 }
+
+async function json<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await call(path, options)
+  return response.ok ? response.json() : fail(response)
+}
+const post = <T,>(path: string, body: unknown) =>
+  json<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+
+export interface ClerkReply {
+  action?: string
+  args?: Record<string, string | number | boolean>
+  say?: string
+}
+export const askClerk = (body: { room: string; text: string; desk?: string; board?: string[] }) => post<ClerkReply>('/api/clerk', body)
+
+/** Reads a CV or job description, from a file or pasted text, into structured data. */
+export function readDocument<T>(kind: 'resume' | 'jd', source: File | string): Promise<T> {
+  if (source instanceof File && source.size > 5 * 1024 * 1024) throw new HubError('That file is too big. The limit is 5 MB.', 413)
+  const name = source instanceof File ? source.name.slice(-150) : 'pasted.txt'
+  return json<T>(`/api/read?kind=${kind}&name=${encodeURIComponent(name)}`, { method: 'POST', body: source })
+}
+export const samples = () => json<{ resume: Cv; jd: Jd; candidates: Cv[] }>('/api/samples')
+
+export const market = <T,>(path: string, params: Record<string, string> = {}) => json<T>(`/api/market/${path}?${new URLSearchParams(params)}`)
+export const checkPortfolio = <T,>(holdings: unknown[]) => post<T>('/api/market/portfolio', { holdings })
+
+export interface Grid {
+  columns: string[]
+  rows: (string | number | null)[][]
+  more_rows_not_shown: boolean
+}
+export const describeData = (id: string) => json<Upload>(`/api/data/${id}`)
+export const dataRows = (id: string, table: string, offset: number) => json<Grid>(`/api/data/${id}/rows?${new URLSearchParams({ table, offset: String(offset) })}`)
+export const dataQuestion = (id: string, question: string) =>
+  post<Partial<Grid> & { sql?: string; answer: string; not_in_data?: string }>(`/api/data/${id}/question`, { question })
 
 export const forget = (id: string) => fetch(`${API}/api/data/${id}`, { method: 'DELETE' }).catch(() => {})
 

@@ -17,14 +17,14 @@ function inline(text: string): ReactNode[] {
 }
 
 export function Answer({ text }: { text: string }) {
-  const blocks: { list: boolean; lines: string[] }[] = []
+  const blocks: { list: boolean; head: boolean; lines: string[] }[] = []
   for (const line of text.split('\n')) {
     if (!line.trim()) continue
     const list = /^\s*(?:[-*]|\d+[.)])\s+/.test(line)
     const clean = line.replace(/^\s*(?:[-*]|\d+[.)])\s+|^#+\s+/, '')
     const last = blocks.at(-1)
     if (list && last?.list) last.lines.push(clean)
-    else blocks.push({ list, lines: [clean] })
+    else blocks.push({ list, head: /^#+\s/.test(line), lines: [clean] })
   }
   return (
     <>
@@ -35,6 +35,8 @@ export function Answer({ text }: { text: string }) {
               <li key={j}>{inline(l)}</li>
             ))}
           </ul>
+        ) : b.head ? (
+          <h4 key={i}>{inline(b.lines[0])}</h4>
         ) : (
           <p key={i}>{inline(b.lines[0])}</p>
         ),

@@ -2,10 +2,12 @@
 import type { HouseId } from './houses'
 
 export const MAP = { w: 480, h: 320 }
-const INK = '#1c2340'
+export const INK = '#1c2340'
 const GRASS = '#79b867'
 const PATH = '#ecd2a0'
-type Ctx = CanvasRenderingContext2D
+export type PlaceId = HouseId | 'tower'
+export type Facing = 'up' | 'down' | 'left' | 'right'
+export type Ctx = CanvasRenderingContext2D
 interface Point {
   x: number
   y: number
@@ -15,7 +17,7 @@ interface Box extends Point {
   h: number
 }
 
-export const PLACES: Record<HouseId | 'tower', Box & { door: Point }> = {
+export const PLACES: Record<PlaceId, Box & { door: Point }> = {
   market: { x: 40, y: 62, w: 90, h: 70, door: { x: 85, y: 141 } },
   tower: { x: 212, y: 26, w: 56, h: 106, door: { x: 240, y: 141 } },
   career: { x: 350, y: 62, w: 90, h: 70, door: { x: 395, y: 141 } },
@@ -58,11 +60,11 @@ const COLOURS: Record<string, string> = {
   h: '#3b2a2a', s: '#c98d62', k: INK, c: '#e58a6f', m: '#8f4a38', j: '#ffc44d', J: '#e09f2c', w: '#ffffff', t: '#37508a', b: '#d9532c', B: '#a93b1c',
 }
 
-const rect = (c: Ctx, colour: string, x: number, y: number, w: number, h: number) => {
+export const rect = (c: Ctx, colour: string, x: number, y: number, w: number, h: number) => {
   c.fillStyle = colour
   c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h))
 }
-const disc = (c: Ctx, colour: string, x: number, y: number, rx: number, ry = rx) => {
+export const disc = (c: Ctx, colour: string, x: number, y: number, rx: number, ry = rx) => {
   for (let i = -ry; i <= ry; i++) {
     const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - (i * i) / (ry * ry + ry * 0.6))))
     if (half > 0) rect(c, colour, x - half, y + i, half * 2, 1)
@@ -234,7 +236,38 @@ function drawGround(c: Ctx, x0: number, y0: number, w: number, h: number) {
 export interface TownHooks {
   onLayout: (view: { scale: number; x: number; y: number }) => void
   onRunner: (screen: Point) => void
-  onHouse: (id: HouseId) => void
+  onDoor: (id: PlaceId | null) => void
+  onEnter: (id: PlaceId) => void
+}
+
+/** One person, standing on (px, py). Colours can be swapped to dress somebody else. */
+export function drawPerson(c: Ctx, px: number, py: number, facing: Facing, moving: boolean, t: number, dress: Record<string, string> = {}) {
+  const colours = { ...COLOURS, ...dress }
+  const x = Math.round(px) - 6
+  const beat = moving ? Math.floor(t * 9) % 2 : 0
+  const bob = moving ? beat : Math.sin(t * 2.4) > 0.6 ? 1 : 0
+  const y = Math.round(py) - 19 + (moving ? -bob : bob)
+  const blink = !moving && t % 3.6 > 3.45
+  const rows = facing === 'up' ? BACK : facing === 'down' ? FRONT : SIDE
+  disc(c, 'rgba(28,35,64,.28)', x + 6, Math.round(py), 7, 2)
+  for (const [leg, lifted] of [[3, moving && beat], [7, moving && !beat]] as const) {
+    const foot = Math.round(py) - (lifted ? 2 : 0)
+    rect(c, INK, x + leg - 1, y + 14, 4, foot - y - 13)
+    rect(c, colours.t, x + leg, y + 14, 2, foot - y - 16)
+    rect(c, '#ffffff', x + leg, foot - 2, 2, 1)
+  }
+  for (const outline of [true, false])
+    rows.forEach((row, j) => {
+      for (let i = 0; i < row.length; i++) {
+        let key = row[facing === 'left' ? row.length - 1 - i : i]
+        if (key === '.') continue
+        if (outline) rect(c, INK, x + i - 1, y + j - 1, 3, 3)
+        else {
+          if (blink && key === 'k') key = 's'
+          rect(c, colours[key], x + i, y + j, 1, 1)
+        }
+      }
+    })
 }
 
 export class Town {
@@ -243,15 +276,18 @@ export class Town {
   private view = { scale: 1, x: 0, y: 0, w: 0, h: 0 }
   private runner: Point = { ...HOME }
   private route: Point[] = []
-  private errands: (HouseId | 'home')[] = []
+  private errands: (PlaceId | 'home')[] = []
   private pause = 0
   private keys = new Set<string>()
   private busy = new Map<HouseId, number>()
   private last = 0
   private frame = 0
   private moving = false
-  private facing: 'up' | 'down' | 'left' | 'right' = 'down'
-  private inside: HouseId | null = null
+  private facing: Facing = 'down'
+  private door: PlaceId | null = null
+  private entering: PlaceId | null = null
+  /** True while somebody is inside a house: the town stands still. */
+  paused = false
   private observer: ResizeObserver
   private calm = matchMedia('(prefers-reduced-motion: reduce)').matches
   night: boolean
@@ -282,6 +318,13 @@ export class Town {
   visit(id: HouseId) {
     if (this.errands.at(-1) === 'home') this.errands.pop()
     if (this.errands.at(-1) !== id) this.errands.push(id)
+  }
+  /** Walk to a door and go in. */
+  enter(id: PlaceId) {
+    this.errands = [id]
+    this.route = []
+    this.pause = 0
+    this.entering = id
   }
   goHome() {
     this.errands.push('home')
@@ -321,8 +364,13 @@ export class Town {
   }
 
   private onKey = (e: KeyboardEvent) => {
-    if (!e.key.startsWith('Arrow')) return
+    if (this.paused) return
     const target = e.target as HTMLElement
+    if (e.key === 'Enter' && e.type === 'keydown' && this.door && !target.closest('input, textarea, button, a, [data-scroll]')) {
+      e.preventDefault()
+      return this.hooks.onEnter(this.door)
+    }
+    if (!e.key.startsWith('Arrow')) return
     if (e.type === 'keydown' && target.closest('input, textarea, [data-scroll]')) return
     if (e.type === 'keyup') this.keys.delete(e.key)
     else {
@@ -336,7 +384,7 @@ export class Town {
     const box = this.canvas.getBoundingClientRect()
     const p = { x: (e.clientX - box.left - this.view.x) / this.view.scale, y: (e.clientY - box.top - this.view.y) / this.view.scale }
     for (const [id, b] of Object.entries(PLACES))
-      if (id !== 'tower' && p.x > b.x - 6 && p.x < b.x + b.w + 6 && p.y > b.y - 6 && p.y < b.y + b.h + 8) return this.hooks.onHouse(id as HouseId)
+      if (p.x > b.x - 6 && p.x < b.x + b.w + 6 && p.y > b.y - 6 && p.y < b.y + b.h + 8) return this.enter(id as PlaceId)
     if (this.errands.length) return
     const near = Object.keys(NODES).reduce((a, k) => (dist(NODES[k], p) < dist(NODES[a], p) ? k : a))
     this.route = this.pathTo(near)
@@ -387,9 +435,6 @@ export class Town {
       if (!this.blocked(this.runner.x + dx * d, this.runner.y)) this.runner.x += dx * d
       if (!this.blocked(this.runner.x, this.runner.y + dy * d)) this.runner.y += dy * d
       this.moving = true
-      const at = (Object.keys(PLACES) as (HouseId | 'tower')[]).find((id) => id !== 'tower' && dist(PLACES[id].door, this.runner) < 9) as HouseId | undefined
-      if (at && at !== this.inside) this.hooks.onHouse(at)
-      this.inside = at ?? null
       return
     }
     if (this.pause > 0) {
@@ -409,7 +454,13 @@ export class Town {
         this.route.shift()
         left -= d
         if (!this.route.length && this.errands.length) {
-          this.pause = this.errands.shift() === 'home' ? 0 : 0.45
+          const done = this.errands.shift()
+          this.pause = done === 'home' ? 0 : 0.45
+          if (done === this.entering) {
+            this.pause = 0
+            this.entering = null
+            this.hooks.onEnter(done as PlaceId)
+          }
           break
         }
       } else {
@@ -424,7 +475,14 @@ export class Town {
   private tick = (now: number) => {
     const dt = Math.min(0.05, (now - (this.last || now)) / 1000)
     this.last = now
+    if (this.paused) {
+      this.keys.clear()
+      this.frame = requestAnimationFrame(this.tick)
+      return
+    }
     this.step(dt)
+    const at = (Object.keys(PLACES) as PlaceId[]).find((id) => dist(PLACES[id].door, this.runner) < 11) ?? null
+    if (at !== this.door) this.hooks.onDoor((this.door = at))
     this.draw(this.calm ? 0 : now / 1000)
     this.hooks.onRunner({ x: this.view.x + this.runner.x * this.view.scale, y: this.view.y + (this.runner.y - 20) * this.view.scale })
     this.frame = requestAnimationFrame(this.tick)
@@ -484,32 +542,7 @@ export class Town {
   }
 
   private drawRunner(t: number) {
-    const { c } = this
-    const x = Math.round(this.runner.x) - 6
-    const beat = this.moving ? Math.floor(t * 9) % 2 : 0
-    const bob = this.moving ? beat : Math.sin(t * 2.4) > 0.6 ? 1 : 0
-    const y = Math.round(this.runner.y) - 19 + (this.moving ? -bob : bob)
-    const blink = !this.moving && t % 3.6 > 3.45
-    const rows = this.facing === 'up' ? BACK : this.facing === 'down' ? FRONT : SIDE
-    disc(c, 'rgba(28,35,64,.28)', x + 6, Math.round(this.runner.y), 7, 2)
-    for (const [leg, lifted] of [[3, this.moving && beat], [7, this.moving && !beat]] as const) {
-      const foot = Math.round(this.runner.y) - (lifted ? 2 : 0)
-      rect(c, INK, x + leg - 1, y + 14, 4, foot - y - 13)
-      rect(c, COLOURS.t, x + leg, y + 14, 2, foot - y - 16)
-      rect(c, '#ffffff', x + leg, foot - 2, 2, 1)
-    }
-    for (const outline of [true, false])
-      rows.forEach((row, j) => {
-        for (let i = 0; i < row.length; i++) {
-          let key = row[this.facing === 'left' ? row.length - 1 - i : i]
-          if (key === '.') continue
-          if (outline) rect(c, INK, x + i - 1, y + j - 1, 3, 3)
-          else {
-            if (blink && key === 'k') key = 's'
-            rect(c, COLOURS[key], x + i, y + j, 1, 1)
-          }
-        }
-      })
+    drawPerson(this.c, this.runner.x, this.runner.y, this.facing, this.moving, t)
   }
 
   private drawLights(t: number) {

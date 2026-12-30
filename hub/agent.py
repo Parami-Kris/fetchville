@@ -53,6 +53,7 @@ class LLM:
     routes: list[Route] = field(default_factory=lambda: [route(m) for m in DEFAULT_MODELS])
     max_wait: float = 1  # longest pause for a rate limit; the next model answers in about 2s
     transport: httpx.AsyncBaseTransport | None = None
+    answer_tokens: int = 1500
     _client: httpx.AsyncClient | None = field(default=None, init=False, repr=False)
 
     async def aclose(self) -> None:
@@ -67,7 +68,7 @@ class LLM:
             self._client = httpx.AsyncClient(timeout=60, transport=self.transport, verify=tls_context())
         for target in self.routes:
             url, headers = f"{target.base_url}/chat/completions", {"Authorization": f"Bearer {target.api_key}"}
-            body = {"model": target.model, "messages": messages, "temperature": 0, "max_completion_tokens": 1500}
+            body = {"model": target.model, "messages": messages, "temperature": 0, "max_completion_tokens": self.answer_tokens}
             body |= target.extra
             if tools:
                 body["tools"] = tools

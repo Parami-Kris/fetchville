@@ -3,38 +3,15 @@ export type HouseId = 'market' | 'career' | 'data'
 export interface House {
   id: HouseId
   name: string
-  project: string
   about: string
-  can: string[]
-  ask: string[]
 }
 
 export const HOUSES: House[] = [
-  {
-    id: 'market',
-    name: 'Market house',
-    project: 'MyMarketBuddy',
-    about: 'Live Indian stock prices, and a trained model that says how risky each NIFTY 50 stock looks.',
-    can: ['Prices', 'Risk levels', 'Biggest movers'],
-    ask: ['How risky is Infosys?', 'What were the three worst NIFTY 50 stocks this week?'],
-  },
-  {
-    id: 'career',
-    name: 'Career house',
-    project: 'AI Talent Intelligence Platform',
-    about: 'Finds real openings, scores them against a CV and shows which skills are missing. Visitors use a sample CV.',
-    can: ['Job search', 'CV match', 'Skills gap'],
-    ask: ['Which AI engineer jobs in Dublin fit my CV?', 'What skills am I missing for the best AI engineer job in Dublin?'],
-  },
-  {
-    id: 'data',
-    name: 'Data house',
-    project: 'Bring your own data',
-    about: 'Upload any CSV or SQLite file and ask about it in plain English. No file? Try the sample: a made-up event guest list.',
-    can: ['Your files', 'Totals and averages', 'Read-only'],
-    ask: ['How many people registered, and how many have paid?', 'Which five countries have the most guests?'],
-  },
+  { id: 'market', name: 'Market house', about: 'Indian stocks: prices, risk, movers and your portfolio.' },
+  { id: 'career', name: 'Career house', about: 'Find a job that fits your CV, or rank candidates for a role.' },
+  { id: 'data', name: 'Data house', about: 'Bring a CSV or SQLite file and ask about it.' },
 ]
+export const HALL = { id: 'tower' as const, name: 'Town hall', about: 'Ask one question that needs several houses.' }
 
 const TOOL_HOUSE: Record<string, HouseId> = {
   get_quote: 'market',
