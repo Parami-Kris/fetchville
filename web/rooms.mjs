@@ -29,6 +29,7 @@ async function flow(name, options, run) {
   const p = await context.newPage()
   const started = Date.now()
   const check = (what, ok = true, extra = '') => lines.push(`${ok ? 'PASS' : 'FAIL'} ${name}: ${what} ${String(extra).replace(/\s+/g, ' ').slice(0, 260)}`)
+  p.on('crash', () => check('page crashed', false))
   p.on('pageerror', (e) => check('page error', false, e))
   p.on('console', (m) => m.type() === 'error' && check('console error', false, m.text()))
   const shot = (n) => p.screenshot({ path: `${dir}/${name}-${n}.png` })
@@ -40,8 +41,10 @@ async function flow(name, options, run) {
     check('no sideways scroll', over <= 0, `${over}px`)
   } catch (e) {
     check('stopped', false, e.message.split('\n').slice(0, 3).join(' '))
-    await shot('failed')
+    await shot('failed').catch(() => {})
   }
+  const heap = await p.evaluate(() => Math.round(performance.memory.usedJSHeapSize / 1e6)).catch(() => '?')
+  lines.push(`     ${name} used ${heap} MB of page memory`)
   lines.push(`     ${name} took ${Math.round((Date.now() - started) / 1000)}s`)
   await context.close()
 }
@@ -155,9 +158,9 @@ await Promise.all([
     check('ranked', true, await p.locator('.jobs:visible').innerText())
     await shot('2-ranking')
     await p.getByRole('button', { name: 'Save as a shortlist' }).click()
-    await p.getByRole('button', { name: 'Add to shortlist' }).first().click({ timeout: 110000 })
-    await p.getByRole('button', { name: 'Remove from shortlist' }).waitFor({ timeout: 20000 })
-    check('saved and shortlisted')
+    await p.getByRole('button', { name: 'Remove from shortlist' }).last().click({ timeout: 110000 })
+    await p.getByRole('button', { name: 'Add to shortlist' }).waitFor({ timeout: 20000 })
+    check('saved, and one person taken off the shortlist')
     await p.getByRole('button', { name: 'Notes' }).first().click()
     await p.getByLabel('New note').fill('Strong on Tableau')
     await p.keyboard.press('Enter')

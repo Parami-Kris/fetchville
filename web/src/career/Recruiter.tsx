@@ -231,6 +231,7 @@ export function useRecruiter(setDesk: (id: string | null) => void) {
           {run && (
             <>
               <h3>{run.job_title}</h3>
+              <p className="care">Everyone starts on the shortlist. Remove the people you don't want to take further.</p>
               <ol className="jobs">
                 {run.candidates.map((p) => (
                   <Candidate key={p.candidate_id} person={p}>
