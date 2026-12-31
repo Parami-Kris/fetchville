@@ -170,7 +170,7 @@ await Promise.all([
     await p.getByRole('button', { name: 'Notes' }).first().click()
     await p.getByLabel('New note').fill('Strong on Tableau')
     await p.keyboard.press('Enter')
-    await p.locator('.notes p', { hasText: 'Strong on Tableau' }).waitFor({ timeout: 20000 })
+    await p.locator('.notes p', { hasText: 'Strong on Tableau' }).last().waitFor({ timeout: 20000 })
     check('note saved')
     await shot('3-shortlist')
   }),
