@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { readDocument, samples, type ClerkReply } from '../ask'
 import { Chips, Drop, safeUrl, useTask } from '../parts'
 import type { Desk } from '../Room'
-import { talent, type Cv, type Gap, type Jd, type Job, type Tailored, type User } from './talent'
+import { readFile, talent, type Cv, type Gap, type Jd, type Job, type Tailored, type User } from './talent'
 
 export const DOCS = '.pdf,.docx,.txt,.md'
 const COUNTRIES: [string, string][] = [
@@ -50,7 +50,7 @@ export function useSeeker(user: User, setDesk: (id: string | null) => void) {
 
   const readCv = (source: File | string) =>
     cvTask.run('Reading your CV', async () => {
-      const read = await readDocument<Cv>('resume', source)
+      const read = await readFile<Cv>('resume', source)
       setFresh({ name: source instanceof File ? source.name : 'Pasted CV', cv: read })
     })
   const saveCv = () =>
@@ -81,6 +81,7 @@ export function useSeeker(user: User, setDesk: (id: string | null) => void) {
     if (known) return known
     const text = `${job.title ?? ''}\n\n${job.description ?? ''}`
     if (text.length < 120) throw new Error('This advert has no description to compare with. Open it and paste the text here instead.')
+    // The hub reads adverts, which leaves the visitor's hourly AI allowance there for fit checks and tailoring
     const jd = await readDocument<Jd>('jd', text)
     adverts.current.set(keyOf(job), jd)
     return jd
@@ -192,7 +193,7 @@ export function useSeeker(user: User, setDesk: (id: string | null) => void) {
             )}
           </Drop>
           <p className="care">
-            PDF, Word or text, up to 5 MB. Groq and Cloudflare AI read it, and it's saved to your own session on the AI Talent Intelligence Platform.
+            PDF, Word or text, up to 5 MB. The AI Talent Intelligence Platform reads it with Google Gemini and saves it to your own session. If that fails, Groq or Cloudflare AI reads it.
           </p>
           {oldCv.status}
           {cvTask.status}
@@ -287,7 +288,7 @@ export function useSeeker(user: User, setDesk: (id: string | null) => void) {
       content: (
         <div className="stack">
           {cv ? (
-            <Drop label="Upload a job description" accept={DOCS} paste="Paste it instead" disabled={fitTask.busy} onFiles={([f]) => check('', () => readDocument<Jd>('jd', f))} />
+            <Drop label="Upload a job description" accept={DOCS} paste="Paste it instead" disabled={fitTask.busy} onFiles={([f]) => check('', () => readFile<Jd>('jd', f))} />
           ) : (
             <div className="row">
               <p>I need your CV before I can compare it with a job.</p>

@@ -1,8 +1,8 @@
 """Reads CVs and job descriptions into the form the Talent platform works with.
 
-The platform can parse files itself, but only through one Gemini model, and those
-routes fail when it does. This reads the file here and uses the hub's free models;
-everything after that (saving, scoring, ranking, tailoring) is the platform's own.
+The backup for the platform's own reader, which depends on one Gemini model, and the
+first reader for short adverts from the job board. Saving, scoring, ranking and
+tailoring are always the platform's own.
 Nothing is stored here."""
 
 import io

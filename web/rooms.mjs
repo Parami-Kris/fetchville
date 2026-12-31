@@ -31,7 +31,7 @@ async function flow(name, options, run) {
   const check = (what, ok = true, extra = '') => lines.push(`${ok ? 'PASS' : 'FAIL'} ${name}: ${what} ${String(extra).replace(/\s+/g, ' ').slice(0, 260)}`)
   p.on('crash', () => check('page crashed', false))
   p.on('pageerror', (e) => check('page error', false, e))
-  p.on('console', (m) => m.type() === 'error' && check('console error', false, m.text()))
+  p.on('console', (m) => m.type() === 'error' && name !== 'backup' && check('console error', false, m.text()))
   const shot = (n) => p.screenshot({ path: `${dir}/${name}-${n}.png` })
   try {
     await p.goto(URL_)
@@ -118,7 +118,8 @@ await Promise.all([
     await p.locator('.paste:visible textarea').fill(JD)
     await p.getByRole('button', { name: 'Use this text' }).click()
     await p.getByText(/% ready/).waitFor({ timeout: 60000 })
-    check('fit checked', true, await p.locator('.sheet:visible').innerText())
+    const lacks = await p.locator('.sheet:visible .chips.bad').innerText()
+    check('fit checked, SQL not called missing', !/sql|structured query/i.test(lacks), await p.locator('.sheet:visible').innerText())
     await p.getByRole('button', { name: 'Tailor my CV for this job' }).click()
     await p.getByText('Your tailored CV').waitFor({ timeout: 60000 })
     await shot('5-fit')
@@ -155,7 +156,10 @@ await Promise.all([
     await shot('1-cvs')
     await p.getByRole('button', { name: 'Rank 2 candidates' }).click()
     await p.locator('.job:visible').nth(1).waitFor({ timeout: 45000 })
-    check('ranked', true, await p.locator('.jobs:visible').innerText())
+    const ranked = await p.locator('.jobs:visible').innerText()
+    check('ranked, degree counted', /degree|BSc|bachelor/i.test(ranked) && !(await p.getByText('could not be scored').count()), ranked)
+    const lacking = (await p.locator('.job:visible .chips.bad').allInnerTexts()).join(' ')
+    check('SQL not called missing', !/sql|structured query/i.test(lacking), lacking)
     await shot('2-ranking')
     await p.getByRole('button', { name: 'Save as a shortlist' }).click()
     await p.getByRole('button', { name: 'Remove from shortlist' }).last().click({ timeout: 110000 })
@@ -164,9 +168,27 @@ await Promise.all([
     await p.getByRole('button', { name: 'Notes' }).first().click()
     await p.getByLabel('New note').fill('Strong on Tableau')
     await p.keyboard.press('Enter')
-    await p.locator('.notes p').waitFor({ timeout: 20000 })
+    await p.locator('.notes p', { hasText: 'Strong on Tableau' }).waitFor({ timeout: 20000 })
     check('note saved')
     await shot('3-shortlist')
+  }),
+  flow('backup', desktop, async (p, check) => {
+    // Talent's reader and degree scoring are made to fail here
+    const broken = { status: 500, headers: { 'access-control-allow-origin': '*' }, body: 'Internal Server Error' }
+    const post = (r) => r.request().method() === 'POST'
+    await p.route('**/upload/parse-*', (r) => (post(r) ? r.fulfill(broken) : r.continue()))
+    await p.route('**/rank-candidates', (r) => (post(r) && r.request().postDataJSON().jd.education_required ? r.fulfill(broken) : r.continue()))
+    await goIn(p, 'Career house')
+    await asGuest(p, 'recruiter', /I'm hiring/)
+    await desk(p, 'Job description')
+    await p.getByRole('button', { name: 'Paste it instead' }).click()
+    await p.locator('.paste:visible textarea').fill(JD)
+    await p.getByRole('button', { name: 'Use this text' }).click()
+    await p.getByRole('button', { name: 'Next: add candidates' }).click({ timeout: 45000 })
+    await p.locator('.room:visible input[type=file][multiple]').setInputFiles([{ name: 'robin.txt', mimeType: 'text/plain', buffer: Buffer.from(CV) }])
+    await p.getByRole('button', { name: 'Rank 1 candidate' }).click({ timeout: 45000 })
+    await p.getByText('could not be scored this time').waitFor({ timeout: 45000 })
+    check('reads and ranks without them, and says so')
   }),
   flow('market', desktop, async (p, check, shot) => {
     await goIn(p, 'Market house')

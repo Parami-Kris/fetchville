@@ -65,9 +65,9 @@ Walk with the arrow keys and press Enter at a door, or tap a house. Esc, **Exit 
 | Town hall | One question for every house | the agent in `hub/agent.py`, with the sample CV |
 
 Each house has a clerk (`hub/clerk.py`): a free model that turns "find data jobs in Cork" into one action, which the page then
-carries out on the real project. Check it with `python -m evals.clerk`. CVs and job descriptions are read by `hub/reader.py`,
-because the Talent platform's own file reading depends on a Gemini call that currently fails. Its scoring of degree requirements
-does too, so rankings leave those out and say so.
+carries out on the real project. Check it with `python -m evals.clerk`. CVs and job descriptions are read, and
+degrees scored, by the Talent platform. If its reader fails, `hub/reader.py` takes over; if degree scoring fails, the ranking
+is done without it and says so.
 
 `node web/rooms.mjs <folder with shop.csv>` walks through every house in a real browser and saves screenshots there.
 

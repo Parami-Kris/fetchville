@@ -1,3 +1,5 @@
+import { readDocument } from '../ask'
+
 /** The AI Talent Intelligence Platform, called directly from the visitor's browser.
  *  Everyone has their own session there, so nothing here is shared between visitors. */
 const BASE = (import.meta.env.VITE_TALENT_URL ?? 'https://plums2118-ai-resume-screening.hf.space').replace(/\/+$/, '')
@@ -58,7 +60,7 @@ export interface Ranked {
   is_eligible: boolean
   overall_score: number
   eligibility: { missing_must_haves?: string[] }
-  match_scores: { skills?: { matched?: string[]; missing?: string[] }; experience?: { years_experience?: number | null } }
+  match_scores: { education?: { status?: string; reason?: string }; skills?: { matched?: string[]; missing?: string[] }; experience?: { years_experience?: number | null } }
   job_stability?: { flag?: string; average_tenure_years?: number | null }
   candidate_id?: number
   is_shortlisted?: boolean
@@ -93,7 +95,7 @@ async function send(path: string, options: RequestInit = {}, patience = 120_000)
     response = await fetch(BASE + path, {
       ...options,
       signal: AbortSignal.timeout(patience),
-      headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      headers: { ...(typeof options.body === 'string' ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     })
   } catch {
     throw new TalentError('The career office is not answering. It may be waking up, so try again in a minute.', 0)
@@ -113,6 +115,41 @@ async function startSession(path: string, body: object): Promise<User> {
   const { access_token, user } = await put<{ access_token: string; user: User }>('POST', path, body)
   localStorage.setItem(TOKEN, access_token)
   return user
+}
+
+/** Reads a CV or job description with the platform's own reader, or with the hub's if that one fails. */
+export async function readFile<T extends Cv | Jd>(kind: 'resume' | 'jd', source: File | string): Promise<T> {
+  const file = source instanceof File ? source : new File([source], 'pasted.txt', { type: 'text/plain' })
+  if (file.size <= 5 * 1024 * 1024 && /\.(pdf|docx|txt|md)$/i.test(file.name)) {
+    const body = new FormData()
+    body.append(`${kind}_file`, file)
+    try {
+      const reply = await send(`/upload/parse-${kind}`, { method: 'POST', body }, 60_000).then((r) => r.json())
+      const found = kind === 'jd' ? reply.jd : reply.candidate
+      if (found?.required_skills?.length || found?.preferred_skills?.length || found?.normalized_skills?.length || found?.experience?.length) return found
+    } catch {} // the hub's reader is next, and explains files it cannot read either
+  }
+  return readDocument<T>(kind, source)
+}
+
+/** The reader may write "SQL" in a CV and "Structured Query Language" in the job, which would count as a missing skill.
+ *  Where both the long name and its initials appear, everyone gets the initials. */
+export function sameNames(jd: Jd, cvs: Cv[]): { jd: Jd; cvs: Cv[] } {
+  const all = [...jd.required_skills, ...jd.preferred_skills, ...cvs.flatMap((c) => [...(c.normalized_skills ?? []), ...(c.raw_skills ?? [])])]
+  const known = new Map(all.map((s) => [s.toLowerCase(), s]))
+  const short = (skill: string) => {
+    const words = skill.split(/[\s-]+/).filter(Boolean)
+    return (words.length > 2 && known.get(words.map((w) => w[0]).join('').toLowerCase())) || skill
+  }
+  const tidy = (skills: string[]) => [...new Set(skills.map(short))]
+  return {
+    jd: { ...jd, required_skills: tidy(jd.required_skills), preferred_skills: tidy(jd.preferred_skills) },
+    cvs: cvs.map((c) => ({ ...c, ...(c.normalized_skills && { normalized_skills: tidy(c.normalized_skills) }), ...(c.raw_skills && { raw_skills: tidy(c.raw_skills) }) })),
+  }
+}
+function pair(jd: Jd, cv: Cv) {
+  const same = sameNames(jd, [cv])
+  return { jd: same.jd, candidate: same.cvs[0] }
 }
 
 export const talent = {
@@ -145,12 +182,21 @@ export const talent = {
       job_title: job.title, company: job.company, location: job.location, job_url: job.url,
     }),
   myJobs: (user: User) => get<{ liked: Job[]; applied: Job[] }>('/jobs/my-jobs', { candidate_id: `user-${user.id}` }),
-  gap: (jd: Jd, candidate: Cv) => put<Gap>('POST', '/analyze-profile-gap', { jd, candidate }),
-  tailor: (jd: Jd, candidate: Cv) => put<Tailored>('POST', '/tailor-resume', { jd, candidate }),
+  gap: (jd: Jd, candidate: Cv) => put<Gap>('POST', '/analyze-profile-gap', pair(jd, candidate)),
+  tailor: (jd: Jd, candidate: Cv) => put<Tailored>('POST', '/tailor-resume', pair(jd, candidate)),
   download: (resume: object, format: 'pdf' | 'docx') => send('/tailor-resume/export', { method: 'POST', body: JSON.stringify({ resume, format }) }).then((r) => r.blob()),
 
-  // Scoring a degree goes through a Gemini call there that currently fails the whole ranking, so it is left out and shown instead.
-  rank: (jd: Jd, candidates: Cv[]) => put<Ranking>('POST', '/rank-candidates', { jd: { ...jd, education_required: '' }, candidates }),
+  /** If scoring the degree fails, the ranking is done without it rather than not at all. */
+  async rank(role: Jd, people: Cv[]): Promise<{ ranking: Ranking; degreeSkipped: boolean }> {
+    const { jd, cvs: candidates } = sameNames(role, people)
+    const attempt = (jd: Jd) => put<Ranking>('POST', '/rank-candidates', { jd, candidates })
+    try {
+      return { ranking: await attempt(jd), degreeSkipped: false }
+    } catch (error) {
+      if (!jd.education_required || !(error instanceof TalentError) || error.status < 500) throw error
+      return { ranking: await attempt({ ...jd, education_required: '' }), degreeSkipped: true }
+    }
+  },
   saveRanking: (rankings: Ranking, run_name: string) =>
     put<{ run_id: number }>('POST', '/save-rankings', { rankings, run_name, source_file: 'fetchville' }),
   runs: () => get<{ runs: Run[] }>('/runs').then((r) => r.runs),

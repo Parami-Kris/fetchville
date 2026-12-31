@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { readDocument, type ClerkReply } from '../ask'
+import { type ClerkReply } from '../ask'
 import { Chips, Drop, useTask } from '../parts'
 import type { Desk } from '../Room'
 import { DOCS } from './Seeker'
-import { talent, type Cv, type Jd, type Note, type Ranked, type Ranking, type Run } from './talent'
+import { readFile, talent, type Cv, type Jd, type Note, type Ranked, type Ranking, type Run } from './talent'
 
 interface Entry {
   key: number
@@ -18,6 +18,7 @@ export function useRecruiter(setDesk: (id: string | null) => void) {
   const [jd, setJd] = useState<Jd | null>(null)
   const [people, setPeople] = useState<Entry[]>([])
   const [ranking, setRanking] = useState<Ranking | null>(null)
+  const [degreeSkipped, setDegreeSkipped] = useState(false)
   const [saved, setSaved] = useState(false)
   const [runs, setRuns] = useState<Run[] | null>(null)
   const [run, setRun] = useState<(Run & { candidates: Ranked[] }) | null>(null)
@@ -29,7 +30,7 @@ export function useRecruiter(setDesk: (id: string | null) => void) {
 
   const readRole = (source: File | string) =>
     roleTask.run('Reading the job description', async () => {
-      setJd(await readDocument<Jd>('jd', source))
+      setJd(await readFile<Jd>('jd', source))
       setRanking(null)
     })
   async function readPeople(sources: (File | string)[]) {
@@ -40,7 +41,7 @@ export function useRecruiter(setDesk: (id: string | null) => void) {
     // One at a time: the free AI models allow only so much a minute.
     for (const [i, { source, entry }] of batch.entries())
       await peopleTask.run(`Reading CV ${i + 1} of ${batch.length}`, async () => {
-        const result: Partial<Entry> = await readDocument<Cv>('resume', source).then((cv) => ({ cv }), (e: Error) => ({ error: e.message }))
+        const result: Partial<Entry> = await readFile<Cv>('resume', source).then((cv) => ({ cv }), (e: Error) => ({ error: e.message }))
         setPeople((all) => all.map((p) => (p.key === entry.key ? { ...p, ...result } : p)))
       })
     if (sources.length > room) peopleTask.setError(`Up to ${MOST} candidates at a time, so ${sources.length - room} were left out.`)
@@ -56,7 +57,9 @@ export function useRecruiter(setDesk: (id: string | null) => void) {
     }
     setDesk('ranking')
     rankTask.run(`Ranking ${ready.length} candidates`, async () => {
-      setRanking(await talent.rank(jd, ready.map((p) => p.cv!)))
+      const done = await talent.rank(jd, ready.map((p) => p.cv!))
+      setRanking(done.ranking)
+      setDegreeSkipped(done.degreeSkipped)
       setSaved(false)
     })
     return `Ranking ${ready.length} candidates for ${jd.job_title}.`
@@ -82,7 +85,8 @@ export function useRecruiter(setDesk: (id: string | null) => void) {
     })
 
   function act(reply: ClerkReply): string {
-    if (reply.action === 'rank_candidates') return rank()
+    // Going to an empty Ranking desk means "rank them", and the clerk sometimes picks that wording
+    if (reply.action === 'rank_candidates' || (reply.args?.desk === 'ranking' && !ranking)) return rank()
     if (reply.action === 'open_desk') {
       setDesk(String(reply.args?.desk))
       if (reply.args?.desk === 'shortlists' && !runs) loadRuns()
@@ -132,7 +136,7 @@ export function useRecruiter(setDesk: (id: string | null) => void) {
         <div className="stack">
           <Drop label="Upload CVs" many accept={DOCS} paste="Paste one instead" disabled={peopleTask.busy || people.length >= MOST} onFiles={readPeople} />
           <p className="care">
-            PDF, Word or text, up to 5 MB each. Groq and Cloudflare AI read them, and the AI Talent Intelligence Platform ranks them. Only upload CVs you're
+            PDF, Word or text, up to 5 MB each. The AI Talent Intelligence Platform reads them with Google Gemini and ranks them. If reading fails, Groq or Cloudflare AI does it. Only upload CVs you're
             allowed to share.
           </p>
           {peopleTask.status}
@@ -195,7 +199,7 @@ export function useRecruiter(setDesk: (id: string | null) => void) {
               )}
               <p className="care">
                 Scores come from skills and experience in the CVs. Use them to decide who to read first, not who to reject.
-                {jd?.education_required && ` The education requirement (${jd.education_required}) is not scored, so check it yourself.`}
+                {degreeSkipped && ` The education requirement (${jd?.education_required}) could not be scored this time, so check it yourself.`}
               </p>
             </>
           )}
@@ -270,6 +274,7 @@ function Candidate({ person: p, children }: { person: Ranked; children?: React.R
         {years != null && `, ${tidy(years)} years' experience`}
         {p.job_stability?.average_tenure_years != null && `, about ${tidy(p.job_stability.average_tenure_years)} years per job`}
       </p>
+      {p.match_scores.education?.reason && p.match_scores.education.status !== 'not_specified' && <p>{p.match_scores.education.reason}</p>}
       {!!p.match_scores.skills?.missing?.length && <h4>Missing</h4>}
       <Chips tone="bad" items={p.match_scores.skills?.missing} limit={10} />
       <details>
