@@ -157,7 +157,9 @@ await Promise.all([
     await p.getByRole('button', { name: 'Rank 2 candidates' }).click()
     await p.locator('.job:visible').nth(1).waitFor({ timeout: 45000 })
     const ranked = await p.locator('.jobs:visible').innerText()
-    check('ranked, degree counted', /degree|BSc|bachelor/i.test(ranked) && !(await p.getByText('could not be scored').count()), ranked)
+    const skipped = (await p.getByText('could not be scored').count()) > 0
+    const best = Number(ranked.match(/(\d+)%/)?.[1])
+    check(`ranked, degree ${skipped ? 'left out and said so' : 'counted'}`, best >= 85 && skipped !== /degree|BSc|bachelor/i.test(ranked), ranked)
     const lacking = (await p.locator('.job:visible .chips.bad').allInnerTexts()).join(' ')
     check('SQL not called missing', !/sql|structured query/i.test(lacking), lacking)
     await shot('2-ranking')

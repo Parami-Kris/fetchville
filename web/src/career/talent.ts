@@ -60,7 +60,7 @@ export interface Ranked {
   is_eligible: boolean
   overall_score: number
   eligibility: { missing_must_haves?: string[] }
-  match_scores: { education?: { status?: string; reason?: string }; skills?: { matched?: string[]; missing?: string[] }; experience?: { years_experience?: number | null } }
+  match_scores: { education?: { score?: number | null; status?: string; reason?: string }; skills?: { matched?: string[]; missing?: string[] }; experience?: { years_experience?: number | null } }
   job_stability?: { flag?: string; average_tenure_years?: number | null }
   candidate_id?: number
   is_shortlisted?: boolean
@@ -186,15 +186,19 @@ export const talent = {
   tailor: (jd: Jd, candidate: Cv) => put<Tailored>('POST', '/tailor-resume', pair(jd, candidate)),
   download: (resume: object, format: 'pdf' | 'docx') => send('/tailor-resume/export', { method: 'POST', body: JSON.stringify({ resume, format }) }).then((r) => r.blob()),
 
-  /** If scoring the degree fails, the ranking is done without it rather than not at all. */
+  /** If scoring the degree fails, the ranking is done without it rather than not at all. The same goes when a degree
+   *  is marked out of 1: the platform reads that as out of 100, so a matching degree would cost about 20 points. */
   async rank(role: Jd, people: Cv[]): Promise<{ ranking: Ranking; degreeSkipped: boolean }> {
     const { jd, cvs: candidates } = sameNames(role, people)
     const attempt = (jd: Jd) => put<Ranking>('POST', '/rank-candidates', { jd, candidates })
+    const withoutDegree = async () => ({ ranking: await attempt({ ...jd, education_required: '' }), degreeSkipped: true })
     try {
-      return { ranking: await attempt(jd), degreeSkipped: false }
+      const ranking = await attempt(jd)
+      const outOfOne = ranking.results.some(({ match_scores: { education: e } }) => e?.score != null && e.score > 0 && e.score <= 1)
+      return outOfOne ? await withoutDegree() : { ranking, degreeSkipped: false }
     } catch (error) {
       if (!jd.education_required || !(error instanceof TalentError) || error.status < 500) throw error
-      return { ranking: await attempt({ ...jd, education_required: '' }), degreeSkipped: true }
+      return withoutDegree()
     }
   },
   saveRanking: (rankings: Ranking, run_name: string) =>
